@@ -26,18 +26,22 @@ ArrayT = TypeVar("ArrayT", at.Array, jax.ShapeDtypeStruct)
 class ModelType(enum.Enum):
     """Supported model types."""
 
-    PI0 = "pi0"
-    PI0_FAST = "pi0_fast"
+    PI0 = "pi0"  # 标准模型
+    PI0_FAST = "pi0_fast"  # 自回归版本
 
 
 # The model always expects these images
+# 模型设计为同时接收三个视角的图像：
+    # 一个基础视图（机器人环境的全局视图）
+    # 左手腕视图（来自左手腕摄像头）
+    # 右手腕视图（来自右手腕摄像头）
 IMAGE_KEYS = (
     "base_0_rgb",
     "left_wrist_0_rgb",
     "right_wrist_0_rgb",
 )
 
-
+# 再其次，是图像分辨率设置——定义了模型处理图像的标准分辨率为224×224像素
 # This may need change if we release a small model.
 IMAGE_RESOLUTION = (224, 224)
 
@@ -94,7 +98,7 @@ class Observation(Generic[ArrayT]):
     # Tokenized prompt mask.
     tokenized_prompt_mask: at.Bool[ArrayT, "*b l"] | None = None
 
-    # pi0-fast model specific fields.
+    # pi0-fast model specific fields.Pi0-FAST 模型特有字段
 
     # Token auto-regressive mask (for FAST autoregressive model).
     token_ar_mask: at.Int[ArrayT, "*b l"] | None = None
@@ -111,6 +115,7 @@ class Observation(Generic[ArrayT]):
         for key in data["image"]:
             if data["image"][key].dtype == np.uint8:
                 data["image"][key] = data["image"][key].astype(np.float32) / 255.0 * 2.0 - 1.0
+        # 结构化数据创建：从字典数据创建结构化的 `Observation` 对象
         return cls(
             images=data["image"],
             image_masks=data["image_mask"],
@@ -120,7 +125,7 @@ class Observation(Generic[ArrayT]):
             token_ar_mask=data.get("token_ar_mask"),
             token_loss_mask=data.get("token_loss_mask"),
         )
-
+    # 将 `Observation` 对象转换回非结构化的字典格式
     def to_dict(self) -> at.PyTree[ArrayT]:
         """Convert the Observation to a nested dict."""
         result = dataclasses.asdict(self)

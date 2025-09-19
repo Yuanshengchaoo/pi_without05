@@ -726,6 +726,37 @@ _CONFIGS = [
         num_train_steps=10,
         wandb_enabled=False,
     ),
+
+    TrainConfig(
+        name="pi0_piper",
+        model=pi0.Pi0Config(action_horizon=50, max_token_len=180),
+        data=LeRobotPiperDataConfig(
+            repo_id="csuvla/multi_task",
+            repack_transforms=_transforms.Group(
+                inputs=[
+                    _transforms.RepackTransform(
+                        {
+                            "images": {
+                                "cam_high": "observation.images.cam_high",
+                                "cam_wrist": "observation.images.cam_right_wrist",
+                            },
+                            "state": "observation.state",
+                            "actions": "action",
+                            "prompt": "prompt",
+                        }
+                    )
+                ]
+            ),
+            base_config=DataConfig(
+                local_files_only=True,
+                prompt_from_task=True,
+            ),
+        ),
+        weight_loader=weight_loaders.CheckpointWeightLoader("s3://openpi-assets/checkpoints/pi0_base/params"),
+        num_train_steps=30_000,
+        batch_size=32,
+    ),
+
 ]
 
 if len({config.name for config in _CONFIGS}) != len(_CONFIGS):
